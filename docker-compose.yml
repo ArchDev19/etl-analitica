@@ -1,0 +1,83 @@
+name: etl-analitica
+services:
+  db:
+    image: postgres:17-alpine
+    environment: &pg { POSTGRES_DB: etl, POSTGRES_USER: etl, POSTGRES_PASSWORD: "${DB_PASSWORD:-local}" }
+    volumes: [datos:/var/lib/postgresql/data]
+    healthcheck: &pg-listo
+      test: ["CMD-SHELL", "pg_isready -U etl -d etl"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8-alpine
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes: [cola:/data]
+    healthcheck: &redis-listo
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    image: etl-analitica-app
+    build: { context: ., target: prod }
+    environment: &entorno
+      DATABASE_URL: postgresql://etl:${DB_PASSWORD:-local}@db:5432/etl
+      REDIS_URL: redis://redis:6379/0
+      API_KEY: ${API_KEY:-clave-local}
+    ports: ["127.0.0.1:8105:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/salud', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on: &necesita
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  trabajador:
+    image: etl-analitica-app
+    command: celery -A app.tareas worker --loglevel=info --concurrency=4
+    environment: *entorno
+    depends_on:
+      <<: *necesita
+      api: { condition: service_healthy }
+
+  # Reloj de las tareas automáticas: tasas de cambio, rescate y limpieza. Debe haber uno solo.
+  reloj:
+    image: etl-analitica-app
+    command: celery -A app.tareas beat --loglevel=info --schedule=/tmp/reloj
+    environment: *entorno
+    depends_on:
+      <<: *necesita
+      api: { condition: service_healthy }
+
+  tests:
+    profiles: [tests]
+    build: { context: ., target: dev }
+    environment:
+      DATABASE_URL: postgresql://etl:local@db-tests:5432/etl
+      REDIS_URL: redis://redis-tests:6379/0
+      API_KEY: clave-de-pruebas
+    command: sh -c "ruff check . && pytest -q"
+    depends_on:
+      db-tests: { condition: service_healthy }
+      redis-tests: { condition: service_healthy }
+
+  db-tests:
+    profiles: [tests]
+    image: postgres:17-alpine
+    environment: { <<: *pg, POSTGRES_PASSWORD: local }
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck: *pg-listo
+
+  redis-tests:
+    profiles: [tests]
+    image: redis:8-alpine
+    healthcheck: *redis-listo
+
+volumes:
+  datos:
+  cola:

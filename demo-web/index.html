@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demostración</title>
+  <link rel="stylesheet" href="consola.css">
+  <script type="module" src="consola.js"></script>
+</head>
+<body>
+  <header class="cabeza">
+    <div>
+      <h1 id="nombre"></h1>
+      <p id="descripcion"></p>
+      <ul id="stack" class="chips" aria-label="Tecnologías"></ul>
+    </div>
+    <a id="repo" class="codigo" target="_blank" rel="noopener noreferrer">Ver el código</a>
+  </header>
+  <p class="nota">Demostración en el navegador: las respuestas las da una simulación que sigue las reglas del servidor real. Los datos se borran al recargar.</p>
+  <main class="mesa">
+    <nav class="lado" aria-label="Pruebas">
+      <h2>Recorrido</h2>
+      <ol id="recorrido" class="recorrido"></ol>
+      <h2>Endpoints</h2>
+      <ul id="endpoints" class="endpoints"></ul>
+    </nav>
+    <section class="centro" aria-label="Petición y respuesta">
+      <form id="peticion" class="tarjeta">
+        <h2>Petición</h2>
+        <div class="linea">
+          <label class="oculto" for="metodo">Método</label>
+          <select id="metodo"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select>
+          <label class="oculto" for="ruta">Ruta</label>
+          <input id="ruta" spellcheck="false" autocomplete="off">
+          <button class="enviar">Enviar</button>
+        </div>
+        <label for="cabeceras">Cabeceras</label>
+        <textarea id="cabeceras" rows="2" spellcheck="false"></textarea>
+        <label for="cuerpo">Cuerpo (JSON)</label>
+        <textarea id="cuerpo" rows="7" spellcheck="false"></textarea>
+      </form>
+      <section class="tarjeta" aria-live="polite">
+        <h2>Respuesta <span id="estado" class="estado"></span> <span id="tiempo" class="tiempo"></span></h2>
+        <pre id="respuesta" class="json">Elige un paso del recorrido o un endpoint.</pre>
+      </section>
+    </section>
+    <section class="tarjeta dentro" aria-label="Por dentro">
+      <h2>Por dentro</h2>
+      <div id="visual"></div>
+    </section>
+  </main>
+</body>
+</html>
